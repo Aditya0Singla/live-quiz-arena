@@ -8,6 +8,8 @@ const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const ADMIN_PIN = String(process.env.ADMIN_PIN || '').trim(); // Optional: protects /api/admin/* & admin SSE
 const QUESTION_DURATION_MS = 45000; // Strictly 45 seconds per question
+const ANSWER_REVEAL_DURATION_MS = 5000; // 5s answer reveal before leaderboard
+const LEADERBOARD_DURATION_MS = 10000; // 10s leaderboard on everyone's screen after every question
 const BASE_POINTS = 500;
 const SPEED_BONUS_MAX = 500;
 
@@ -148,10 +150,12 @@ function saveQuestions(list) {
 let questions = loadQuestions();
 
 const state = {
-  phase: 'lobby', // 'lobby' | 'question' | 'leaderboard' | 'finished'
+  phase: 'lobby', // 'lobby' | 'question' | 'answer_reveal' | 'leaderboard' | 'finished'
   currentIndex: -1,
   questionStartMs: null,
   questionEndMs: null,
+  phaseEndMs: null, // Deadline for current timed phase (question / answer_reveal / leaderboard)
+  autoAdvancePaused: false,
   roundEndedReason: null, // 'timeout' | 'all_answered' | 'admin'
   players: new Map(),
   previousRanks: new Map(),
@@ -159,14 +163,14 @@ const state = {
   history: [],
 };
 
-let questionTimer = null;
+let phaseTimer = null;
 const adminClients = new Set();
 const playerClients = new Set();
 
-function clearQuestionTimer() {
-  if (questionTimer) {
-    clearTimeout(questionTimer);
-    questionTimer = null;
+function clearPhaseTimer() {
+  if (phaseTimer) {
+    clearTimeout(phaseTimer);
+    phaseTimer = null;
   }
 }
 
@@ -282,6 +286,8 @@ function buildAdminSnapshot() {
     adminPinRequired: Boolean(ADMIN_PIN),
     serverTimeMs: Date.now(),
     durationMs: QUESTION_DURATION_MS,
+    answerRevealDurationMs: ANSWER_REVEAL_DURATION_MS,
+    leaderboardDurationMs: LEADERBOARD_DURATION_MS,
     scoring: { basePoints: BASE_POINTS, speedBonusMax: SPEED_BONUS_MAX },
     phase: state.phase,
     currentIndex: state.currentIndex,
@@ -290,6 +296,8 @@ function buildAdminSnapshot() {
     hasNextQuestion: state.currentIndex + 1 < totalQuestions,
     questionStartMs: state.questionStartMs,
     questionEndMs: state.questionEndMs,
+    phaseEndMs: state.phaseEndMs,
+    autoAdvancePaused: state.autoAdvancePaused,
     roundEndedReason: state.roundEndedReason,
     currentQuestion: q,
     optionCounts: state.currentIndex >= 0 ? getOptionCounts(state.currentIndex) : null,
@@ -317,7 +325,8 @@ function buildAdminSnapshot() {
 function buildPlayerSnapshot(playerId) {
   const totalQuestions = questions.length;
   const q = state.currentIndex >= 0 ? questions[state.currentIndex] : null;
-  const revealAnswer = state.phase === 'leaderboard' || state.phase === 'finished';
+  const revealAnswer =
+    state.phase === 'answer_reveal' || state.phase === 'leaderboard' || state.phase === 'finished';
   const ranked = getRankedPlayers();
   const me = playerId ? ranked.find((p) => p.id === playerId) || null : null;
 
@@ -325,6 +334,8 @@ function buildPlayerSnapshot(playerId) {
     role: 'player',
     serverTimeMs: Date.now(),
     durationMs: QUESTION_DURATION_MS,
+    answerRevealDurationMs: ANSWER_REVEAL_DURATION_MS,
+    leaderboardDurationMs: LEADERBOARD_DURATION_MS,
     scoring: { basePoints: BASE_POINTS, speedBonusMax: SPEED_BONUS_MAX },
     phase: state.phase,
     currentIndex: state.currentIndex,
@@ -333,6 +344,8 @@ function buildPlayerSnapshot(playerId) {
     hasNextQuestion: state.currentIndex + 1 < totalQuestions,
     questionStartMs: state.questionStartMs,
     questionEndMs: state.questionEndMs,
+    phaseEndMs: state.phaseEndMs,
+    autoAdvancePaused: state.autoAdvancePaused,
     roundEndedReason: state.roundEndedReason,
     currentQuestion: sanitizeQuestionForPlayer(q, revealAnswer),
     optionCounts:
@@ -353,7 +366,7 @@ function buildPlayerSnapshot(playerId) {
         }
       : null,
     leaderboard:
-      revealAnswer || state.phase === 'lobby'
+      state.phase === 'leaderboard' || state.phase === 'finished' || state.phase === 'lobby'
         ? ranked.map((p) => ({
             id: p.id,
             name: p.name,
@@ -393,9 +406,36 @@ function broadcastState() {
   }
 }
 
+function showLeaderboard() {
+  clearPhaseTimer();
+  state.phase = 'leaderboard';
+  state.autoAdvancePaused = false;
+  state.phaseEndMs = Date.now() + LEADERBOARD_DURATION_MS;
+
+  // Automatically advance after 10 seconds to the next question or Final Top 3 Winners
+  phaseTimer = setTimeout(() => {
+    if (state.phase !== 'leaderboard' || state.autoAdvancePaused) return;
+    if (state.currentIndex + 1 < questions.length) {
+      startQuestionAt(state.currentIndex + 1);
+    } else {
+      finishGame();
+    }
+  }, LEADERBOARD_DURATION_MS);
+
+  broadcastState();
+}
+
+function finishGame() {
+  clearPhaseTimer();
+  state.phase = 'finished';
+  state.phaseEndMs = null;
+  state.autoAdvancePaused = false;
+  broadcastState();
+}
+
 function endCurrentQuestion(reason) {
   if (state.phase !== 'question') return;
-  clearQuestionTimer();
+  clearPhaseTimer();
 
   const qIndex = state.currentIndex;
   const q = questions[qIndex];
@@ -413,7 +453,7 @@ function endCurrentQuestion(reason) {
 
   state.roundEndedReason = reason;
   state.questionEndMs = Math.min(state.questionEndMs || Date.now(), Date.now());
-  state.phase = 'leaderboard';
+  state.autoAdvancePaused = false;
 
   const summary = {
     questionIndex: qIndex,
@@ -432,12 +472,21 @@ function endCurrentQuestion(reason) {
 
   state.lastRoundResults = summary;
   state.history[qIndex] = summary;
+
+  // Phase 1 after question ends: reveal correct answer to BOTH Admin and Players before leaderboard
+  state.phase = 'answer_reveal';
+  state.phaseEndMs = Date.now() + ANSWER_REVEAL_DURATION_MS;
+  phaseTimer = setTimeout(() => {
+    if (state.phase !== 'answer_reveal' || state.autoAdvancePaused) return;
+    showLeaderboard();
+  }, ANSWER_REVEAL_DURATION_MS);
+
   broadcastState();
 }
 
 function startQuestionAt(index) {
   if (index < 0 || index >= questions.length) return false;
-  clearQuestionTimer();
+  clearPhaseTimer();
 
   const currentRanked = getRankedPlayers();
   state.previousRanks = new Map();
@@ -449,10 +498,12 @@ function startQuestionAt(index) {
   state.phase = 'question';
   state.questionStartMs = Date.now();
   state.questionEndMs = state.questionStartMs + QUESTION_DURATION_MS;
+  state.phaseEndMs = state.questionEndMs;
+  state.autoAdvancePaused = false;
   state.roundEndedReason = null;
   state.lastRoundResults = null;
 
-  questionTimer = setTimeout(() => {
+  phaseTimer = setTimeout(() => {
     endCurrentQuestion('timeout');
   }, QUESTION_DURATION_MS);
 
@@ -461,11 +512,13 @@ function startQuestionAt(index) {
 }
 
 function resetGame({ keepPlayers = false } = {}) {
-  clearQuestionTimer();
+  clearPhaseTimer();
   state.phase = 'lobby';
   state.currentIndex = -1;
   state.questionStartMs = null;
   state.questionEndMs = null;
+  state.phaseEndMs = null;
+  state.autoAdvancePaused = false;
   state.roundEndedReason = null;
   state.lastRoundResults = null;
   state.history = [];
@@ -789,23 +842,55 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, buildAdminSnapshot());
     }
 
+    if (req.method === 'POST' && pathname === '/api/admin/show-leaderboard') {
+      if (state.phase !== 'answer_reveal') {
+        return sendJson(res, 409, { error: 'Answer reveal is not currently active.' });
+      }
+      showLeaderboard();
+      return sendJson(res, 200, buildAdminSnapshot());
+    }
+
+    if (req.method === 'POST' && pathname === '/api/admin/toggle-pause') {
+      if (state.phase !== 'answer_reveal' && state.phase !== 'leaderboard') {
+        return sendJson(res, 409, { error: 'Pause is only available during reveal or leaderboard.' });
+      }
+      if (!state.autoAdvancePaused) {
+        clearPhaseTimer();
+        state.autoAdvancePaused = true;
+        state.phaseEndMs = null;
+      } else {
+        state.autoAdvancePaused = false;
+        const remaining =
+          state.phase === 'answer_reveal' ? ANSWER_REVEAL_DURATION_MS : LEADERBOARD_DURATION_MS;
+        state.phaseEndMs = Date.now() + remaining;
+        phaseTimer = setTimeout(() => {
+          if (state.autoAdvancePaused) return;
+          if (state.phase === 'answer_reveal') showLeaderboard();
+          else if (state.phase === 'leaderboard') {
+            if (state.currentIndex + 1 < questions.length) startQuestionAt(state.currentIndex + 1);
+            else finishGame();
+          }
+        }, remaining);
+      }
+      broadcastState();
+      return sendJson(res, 200, buildAdminSnapshot());
+    }
+
     if (req.method === 'POST' && pathname === '/api/admin/next') {
       if (state.phase === 'lobby') {
         startQuestionAt(0);
+      } else if (state.phase === 'answer_reveal') {
+        showLeaderboard();
       } else if (state.currentIndex + 1 < questions.length) {
         startQuestionAt(state.currentIndex + 1);
       } else {
-        clearQuestionTimer();
-        state.phase = 'finished';
-        broadcastState();
+        finishGame();
       }
       return sendJson(res, 200, buildAdminSnapshot());
     }
 
     if (req.method === 'POST' && pathname === '/api/admin/finish') {
-      clearQuestionTimer();
-      state.phase = 'finished';
-      broadcastState();
+      finishGame();
       return sendJson(res, 200, buildAdminSnapshot());
     }
 
@@ -874,7 +959,7 @@ const server = http.createServer(async (req, res) => {
 
 // Graceful shutdown for cloud hosts / Docker / Ctrl+C
 function shutdown() {
-  clearQuestionTimer();
+  clearPhaseTimer();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000).unref();
 }

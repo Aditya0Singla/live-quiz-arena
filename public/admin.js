@@ -18,6 +18,8 @@
 
     btnStart: document.getElementById('btnStart'),
     btnEndQuestion: document.getElementById('btnEndQuestion'),
+    btnShowLbNow: document.getElementById('btnShowLbNow'),
+    btnTogglePause: document.getElementById('btnTogglePause'),
     btnNext: document.getElementById('btnNext'),
     btnFinish: document.getElementById('btnFinish'),
     btnPlayAgain: document.getElementById('btnPlayAgain'),
@@ -39,9 +41,19 @@
     statProgress: document.getElementById('statProgress'),
     statTimer: document.getElementById('statTimer'),
 
+    answerRevealSpotlight: document.getElementById('answerRevealSpotlight'),
+    adminRevQNum: document.getElementById('adminRevQNum'),
+    adminRevMeta: document.getElementById('adminRevMeta'),
+    adminRevCountdownLabel: document.getElementById('adminRevCountdownLabel'),
+    adminRevCountdownFill: document.getElementById('adminRevCountdownFill'),
+    adminRevCorrectHero: document.getElementById('adminRevCorrectHero'),
+    adminRevLbNowBtn: document.getElementById('adminRevLbNowBtn'),
+
     leaderboardSpotlight: document.getElementById('leaderboardSpotlight'),
     spotQNum: document.getElementById('spotQNum'),
     spotMeta: document.getElementById('spotMeta'),
+    spotCountdownLabel: document.getElementById('spotCountdownLabel'),
+    spotCountdownFill: document.getElementById('spotCountdownFill'),
     spotNextBtn: document.getElementById('spotNextBtn'),
     spotCorrectBanner: document.getElementById('spotCorrectBanner'),
     spotTableBody: document.getElementById('spotTableBody'),
@@ -139,35 +151,93 @@
     return `${nonLocal || window.location.origin}/`;
   }
 
+  function formatCorrectAnswerText(q) {
+    if (!q) return '';
+    if (q.type === 'multi' && Array.isArray(q.answer)) {
+      return q.answer.map((i) => `${LETTERS[i]}: ${q.options[i]}`).join('  &  ');
+    }
+    if (q.type === 'mcq') {
+      return `${LETTERS[q.answer]}: ${q.options[q.answer]}`;
+    }
+    return String(q.answer);
+  }
+
   function updateTimerLoop() {
     if (timerRaf) cancelAnimationFrame(timerRaf);
-    if (!state || state.phase !== 'question' || !state.questionEndMs) {
-      els.statTimer.textContent = state && state.phase === 'lobby' ? '45s' : '0s';
-      els.adminTimerDisplay.textContent = '0s';
-      els.adminTimerFill.style.width = '0%';
-      els.adminTimerDisplay.classList.remove('warn', 'danger');
-      els.adminTimerFill.classList.remove('warn', 'danger');
+    if (!state) return;
+
+    if (state.phase === 'question' && state.questionEndMs) {
+      const tick = () => {
+        if (!state || state.phase !== 'question') return;
+        const nowServer = Date.now() + clockOffsetMs;
+        const remainingMs = Math.max(0, state.questionEndMs - nowServer);
+        const sec = Math.ceil(remainingMs / 1000);
+        const pct = Math.max(0, Math.min(100, (remainingMs / state.durationMs) * 100));
+
+        els.statTimer.textContent = `${sec}s`;
+        els.adminTimerDisplay.textContent = `${sec}s`;
+        els.adminTimerFill.style.width = `${pct}%`;
+        els.adminTimerDisplay.classList.toggle('warn', sec <= 15 && sec > 7);
+        els.adminTimerDisplay.classList.toggle('danger', sec <= 7);
+        els.adminTimerFill.classList.toggle('warn', sec <= 15 && sec > 7);
+        els.adminTimerFill.classList.toggle('danger', sec <= 7);
+
+        if (remainingMs > 0) timerRaf = requestAnimationFrame(tick);
+      };
+      tick();
       return;
     }
 
-    const tick = () => {
-      if (!state || state.phase !== 'question') return;
-      const nowServer = Date.now() + clockOffsetMs;
-      const remainingMs = Math.max(0, state.questionEndMs - nowServer);
-      const sec = Math.ceil(remainingMs / 1000);
-      const pct = Math.max(0, Math.min(100, (remainingMs / state.durationMs) * 100));
+    if (state.phase === 'answer_reveal') {
+      if (state.autoAdvancePaused || !state.phaseEndMs) {
+        els.statTimer.textContent = 'PAUSED';
+        els.adminRevCountdownLabel.textContent = 'Paused';
+        els.adminRevCountdownFill.style.width = '100%';
+        return;
+      }
+      const totalMs = state.answerRevealDurationMs || 5000;
+      const tick = () => {
+        if (!state || state.phase !== 'answer_reveal') return;
+        const remainingMs = Math.max(0, state.phaseEndMs - (Date.now() + clockOffsetMs));
+        const sec = Math.ceil(remainingMs / 1000);
+        const pct = Math.max(0, Math.min(100, (remainingMs / totalMs) * 100));
+        els.statTimer.textContent = `${sec}s`;
+        els.adminRevCountdownLabel.textContent = `Leaderboard in ${sec}s`;
+        els.adminRevCountdownFill.style.width = `${pct}%`;
+        if (remainingMs > 0) timerRaf = requestAnimationFrame(tick);
+      };
+      tick();
+      return;
+    }
 
-      els.statTimer.textContent = `${sec}s`;
-      els.adminTimerDisplay.textContent = `${sec}s`;
-      els.adminTimerFill.style.width = `${pct}%`;
-      els.adminTimerDisplay.classList.toggle('warn', sec <= 15 && sec > 7);
-      els.adminTimerDisplay.classList.toggle('danger', sec <= 7);
-      els.adminTimerFill.classList.toggle('warn', sec <= 15 && sec > 7);
-      els.adminTimerFill.classList.toggle('danger', sec <= 7);
+    if (state.phase === 'leaderboard') {
+      if (state.autoAdvancePaused || !state.phaseEndMs) {
+        els.statTimer.textContent = 'PAUSED';
+        els.spotCountdownLabel.textContent = 'Paused';
+        els.spotCountdownFill.style.width = '100%';
+        return;
+      }
+      const totalMs = state.leaderboardDurationMs || 10000;
+      const labelPrefix = state.hasNextQuestion ? 'Next Q in' : 'Winners in';
+      const tick = () => {
+        if (!state || state.phase !== 'leaderboard') return;
+        const remainingMs = Math.max(0, state.phaseEndMs - (Date.now() + clockOffsetMs));
+        const sec = Math.ceil(remainingMs / 1000);
+        const pct = Math.max(0, Math.min(100, (remainingMs / totalMs) * 100));
+        els.statTimer.textContent = `${sec}s`;
+        els.spotCountdownLabel.textContent = `${labelPrefix} ${sec}s`;
+        els.spotCountdownFill.style.width = `${pct}%`;
+        if (remainingMs > 0) timerRaf = requestAnimationFrame(tick);
+      };
+      tick();
+      return;
+    }
 
-      if (remainingMs > 0) timerRaf = requestAnimationFrame(tick);
-    };
-    tick();
+    els.statTimer.textContent = state.phase === 'lobby' ? '45s' : '0s';
+    els.adminTimerDisplay.textContent = '0s';
+    els.adminTimerFill.style.width = '0%';
+    els.adminTimerDisplay.classList.remove('warn', 'danger');
+    els.adminTimerFill.classList.remove('warn', 'danger');
   }
 
   function renderPodium(container, list) {
@@ -177,14 +247,16 @@
       return;
     }
     const medals = ['🥇', '🥈', '🥉'];
+    const labels = ['1st Place', '2nd Place', '3rd Place'];
     container.innerHTML = top3
       .map(
         (p, i) => `
       <div class="podium-slot place-${i + 1}">
         <div class="podium-medal">${medals[i]}</div>
+        <div class="podium-rank-label">${labels[i]}</div>
         <div class="podium-name">${escapeHtml(p.name)}</div>
         <div class="podium-score tabular">${p.score.toLocaleString()} pts</div>
-        <div class="card-subtitle tabular">${p.correctCount} correct${p.avgCorrectTimeSec != null ? ` · avg ${p.avgCorrectTimeSec}s` : ''}</div>
+        <div class="card-subtitle tabular">${p.correctCount} / ${state.totalQuestions} correct${p.avgCorrectTimeSec != null ? ` · avg ${p.avgCorrectTimeSec}s` : ''}</div>
       </div>`
       )
       .join('');
@@ -261,7 +333,7 @@
           statusHtml = p.hasAnsweredCurrent
             ? '<span class="chip ok">Answered</span>'
             : '<span class="chip warn">Thinking…</span>';
-        } else if (next.phase === 'leaderboard') {
+        } else if (next.phase === 'answer_reveal' || next.phase === 'leaderboard') {
           if (!p.lastAnswer) statusHtml = '<span class="chip warn">No ans</span>';
           else if (p.lastAnswer.isCorrect) statusHtml = `<span class="chip ok tabular">+${p.lastAnswer.points}</span>`;
           else statusHtml = '<span class="chip bad">Wrong</span>';
@@ -303,6 +375,20 @@
     });
   }
 
+  function renderAnswerRevealSpotlight(next) {
+    const show = next.phase === 'answer_reveal';
+    els.answerRevealSpotlight.classList.toggle('hidden', !show);
+    if (!show) return;
+
+    const q = next.currentQuestion;
+    const summary = next.lastRoundResults;
+    els.adminRevQNum.textContent = String(next.questionNumber);
+    els.adminRevMeta.textContent = summary
+      ? `${formatReason(summary.reason)} · ${summary.correctPlayers} of ${summary.totalPlayers} answered correctly`
+      : '';
+    els.adminRevCorrectHero.textContent = `✓ Correct Answer: ${formatCorrectAnswerText(q)}`;
+  }
+
   function renderLeaderboardSpotlight(next) {
     const show = next.phase === 'leaderboard';
     els.leaderboardSpotlight.classList.toggle('hidden', !show);
@@ -315,16 +401,8 @@
       ? `${formatReason(summary.reason)} · ${summary.correctPlayers} of ${summary.totalPlayers} correct`
       : '';
 
-    const correctDisplay =
-      q && q.type === 'multi' && Array.isArray(q.answer)
-        ? q.answer.map((i) => `${LETTERS[i]}: ${q.options[i]}`).join('  &  ')
-        : q && q.type === 'mcq'
-        ? `${LETTERS[q.answer]}: ${q.options[q.answer]}`
-        : q
-        ? String(q.answer)
-        : '';
-    els.spotCorrectBanner.innerHTML = `Correct Answer: <strong>${escapeHtml(correctDisplay)}</strong>`;
-    els.spotNextBtn.textContent = next.hasNextQuestion ? 'Next Question →' : 'Show Final Podium →';
+    els.spotCorrectBanner.innerHTML = `Correct Answer: <strong>${escapeHtml(formatCorrectAnswerText(q))}</strong>`;
+    els.spotNextBtn.textContent = next.hasNextQuestion ? 'Next Question Now →' : 'Show Top 3 Winners →';
 
     const list = next.leaderboard || [];
     els.spotTableBody.innerHTML = list
@@ -365,8 +443,9 @@
     const phaseLabel = {
       lobby: 'Lobby',
       question: 'Live Question',
-      leaderboard: 'Leaderboard',
-      finished: 'Finished',
+      answer_reveal: 'Answer Reveal',
+      leaderboard: 'Leaderboard (10s)',
+      finished: 'Top 3 Winners',
     };
     els.statusText.textContent = phaseLabel[next.phase] || next.phase;
 
@@ -390,6 +469,10 @@
 
     els.btnStart.classList.toggle('hidden', next.phase !== 'lobby');
     els.btnEndQuestion.classList.toggle('hidden', next.phase !== 'question');
+    els.btnShowLbNow.classList.toggle('hidden', next.phase !== 'answer_reveal');
+    const pausable = next.phase === 'answer_reveal' || next.phase === 'leaderboard';
+    els.btnTogglePause.classList.toggle('hidden', !pausable);
+    els.btnTogglePause.textContent = next.autoAdvancePaused ? 'Resume Timer' : 'Pause Timer';
     els.btnNext.classList.toggle('hidden', !(next.phase === 'leaderboard' && next.hasNextQuestion));
     els.btnFinish.classList.toggle('hidden', !(next.phase === 'leaderboard' && !next.hasNextQuestion));
     els.btnPlayAgain.classList.toggle('hidden', next.phase !== 'finished');
@@ -399,6 +482,7 @@
       renderPodium(els.adminPodium, next.leaderboard || []);
     }
 
+    renderAnswerRevealSpotlight(next);
     renderLeaderboardSpotlight(next);
     renderQuestionPanel(next);
     renderPlayersRoster(next);
@@ -488,6 +572,24 @@
   els.btnEndQuestion.addEventListener('click', async () => {
     try {
       await postJson('/api/admin/end-question');
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  const handleShowLbNow = async () => {
+    try {
+      await postJson('/api/admin/show-leaderboard');
+    } catch (err) {
+      showToast(err.message);
+    }
+  };
+  els.btnShowLbNow.addEventListener('click', handleShowLbNow);
+  els.adminRevLbNowBtn.addEventListener('click', handleShowLbNow);
+
+  els.btnTogglePause.addEventListener('click', async () => {
+    try {
+      await postJson('/api/admin/toggle-pause');
     } catch (err) {
       showToast(err.message);
     }

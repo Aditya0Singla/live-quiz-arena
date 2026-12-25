@@ -112,28 +112,55 @@
       </div>
     </section>
 
-    <section id="viewLeaderboard" class="card leaderboard-spotlight hidden" style="margin-top:24px;">
-      <div class="result-banner" id="roundResultBanner">
+    <section id="viewAnswerReveal" class="card answer-reveal-card hidden" style="margin-top:24px;">
+      <div class="card-header">
         <div>
-          <p class="result-title" id="roundResultTitle">Round Complete</p>
-          <p class="card-subtitle" style="color:inherit;opacity:0.88;margin-top:4px;" id="roundCorrectAnswerText"></p>
+          <span class="status-pill answer_reveal"><span class="status-dot"></span><span>Answer Reveal</span></span>
+          <h2 class="card-title" style="margin-top:10px;">Question <span class="tabular" id="revQNum">1</span> Answer</h2>
         </div>
-        <div style="text-align:right;">
-          <div class="result-pts tabular" id="roundPointsText">+0 pts</div>
-          <div style="font-size:0.82rem;opacity:0.85;" class="tabular" id="roundTimeText"></div>
+        <span class="chip ok tabular" id="revCountdownLabel">Leaderboard in 5s</span>
+      </div>
+
+      <div class="phase-countdown-bar">
+        <div class="timer-track">
+          <div class="timer-fill phase-countdown-fill-reveal" id="revCountdownFill"></div>
         </div>
       </div>
 
+      <div class="result-banner" id="revResultBanner">
+        <div>
+          <p class="result-title" id="revResultTitle">Round Complete</p>
+          <p class="card-subtitle" style="color:inherit;opacity:0.9;margin-top:4px;" id="revTimeText"></p>
+        </div>
+        <div class="result-pts tabular" id="revPointsText">+0 pts</div>
+      </div>
+
+      <h3 class="q-text" id="revQuestionText" style="margin-top:6px;margin-bottom:12px;"></h3>
+
+      <div class="correct-answer-hero" id="revCorrectHero"></div>
+
+      <div id="revDistList" class="dist-list"></div>
+    </section>
+
+    <section id="viewLeaderboard" class="card leaderboard-spotlight hidden" style="margin-top:24px;">
       <div class="card-header">
         <div>
           <h2 class="card-title">Leaderboard after Question <span class="tabular" id="lbQuestionNum">1</span></h2>
-          <p class="card-subtitle">Waiting for Admin to start the next question...</p>
+          <p class="card-subtitle" id="lbNextLabel">Next question in 10s...</p>
         </div>
         <span class="status-pill leaderboard">
           <span class="status-dot"></span>
-          <span id="lbReasonText">Round Over</span>
+          <span id="lbCountdownLabel" class="tabular">10s</span>
         </span>
       </div>
+
+      <div class="phase-countdown-bar">
+        <div class="timer-track">
+          <div class="timer-fill phase-countdown-fill-lb" id="lbCountdownFill"></div>
+        </div>
+      </div>
+
+      <div class="info-banner" style="margin-bottom:16px;" id="roundCorrectAnswerText"></div>
 
       <div class="table-wrap">
         <table class="board-table">
@@ -152,13 +179,14 @@
 
     <section id="viewFinished" class="card hidden" style="margin-top:24px;">
       <div style="text-align:center;">
-        <span class="status-pill finished"><span class="status-dot"></span><span>Quiz Finished</span></span>
-        <h1 style="margin:12px 0 6px;font-size:2rem;">Final Results</h1>
+        <span class="status-pill finished"><span class="status-dot"></span><span>Quiz Complete</span></span>
+        <h1 style="margin:12px 0 6px;font-size:2.1rem;">🏆 Top 3 Winners</h1>
         <p class="card-subtitle" id="finalPersonalSummary">Great game!</p>
       </div>
 
       <div class="podium-grid" id="playerPodium"></div>
 
+      <h3 class="card-title" style="margin:22px 0 10px;">Full Final Standings</h3>
       <div class="table-wrap">
         <table class="board-table">
           <thead>

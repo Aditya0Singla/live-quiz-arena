@@ -33,9 +33,11 @@
     <section class="control-strip">
       <div class="control-actions">
         <button type="button" class="btn btn-success" id="btnStart">Start Quiz</button>
-        <button type="button" class="btn btn-warning hidden" id="btnEndQuestion">End Question &amp; Show Leaderboard</button>
-        <button type="button" class="btn btn-primary hidden" id="btnNext">Next Question</button>
-        <button type="button" class="btn btn-primary hidden" id="btnFinish">Show Final Podium</button>
+        <button type="button" class="btn btn-warning hidden" id="btnEndQuestion">End Question &amp; Reveal Answer</button>
+        <button type="button" class="btn btn-primary hidden" id="btnShowLbNow">Show Leaderboard Now →</button>
+        <button type="button" class="btn hidden" id="btnTogglePause">Pause Timer</button>
+        <button type="button" class="btn btn-primary hidden" id="btnNext">Next Question Now →</button>
+        <button type="button" class="btn btn-primary hidden" id="btnFinish">Show Top 3 Winners →</button>
         <button type="button" class="btn hidden" id="btnPlayAgain">Restart (Keep Players)</button>
         <button type="button" class="btn btn-danger" id="btnReset">↺ Restart from Scratch</button>
       </div>
@@ -74,15 +76,43 @@
       </div>
     </section>
 
+    <!-- Answer Reveal Banner (shown to BOTH Admin & Players BEFORE the 10s leaderboard) -->
+    <section id="answerRevealSpotlight" class="card answer-reveal-card hidden" style="margin-bottom:20px;">
+      <div class="card-header">
+        <div>
+          <span class="status-pill answer_reveal"><span class="status-dot"></span><span>Answer Revealed to Everyone</span></span>
+          <h2 class="card-title" style="margin-top:10px;font-size:1.35rem;">Correct Answer — Question <span class="tabular" id="adminRevQNum">1</span></h2>
+          <p class="card-subtitle" id="adminRevMeta"></p>
+        </div>
+        <div class="control-actions">
+          <span class="chip ok tabular" id="adminRevCountdownLabel">Leaderboard in 5s</span>
+          <button type="button" class="btn btn-primary" id="adminRevLbNowBtn">Show Leaderboard Now →</button>
+        </div>
+      </div>
+      <div class="phase-countdown-bar">
+        <div class="timer-track">
+          <div class="timer-fill phase-countdown-fill-reveal" id="adminRevCountdownFill"></div>
+        </div>
+      </div>
+      <div class="correct-answer-hero" id="adminRevCorrectHero" style="margin-bottom:0;"></div>
+    </section>
+
     <section id="leaderboardSpotlight" class="card leaderboard-spotlight hidden">
       <div class="card-header">
         <div>
           <span class="q-meta">Leaderboard after Question <span class="tabular" id="spotQNum">1</span></span>
-          <h2 class="card-title" style="margin-top:10px;font-size:1.4rem;">Round Standings</h2>
+          <h2 class="card-title" style="margin-top:10px;font-size:1.4rem;">Round Standings (Shown on Everyone's Screen)</h2>
           <p class="card-subtitle" id="spotMeta"></p>
         </div>
         <div class="control-actions">
+          <span class="chip warn tabular" id="spotCountdownLabel">Next in 10s</span>
           <button type="button" class="btn btn-primary btn-lg" id="spotNextBtn">Next Question →</button>
+        </div>
+      </div>
+
+      <div class="phase-countdown-bar">
+        <div class="timer-track">
+          <div class="timer-fill phase-countdown-fill-lb" id="spotCountdownFill"></div>
         </div>
       </div>
 
@@ -109,7 +139,7 @@
       <div class="card-header">
         <div>
           <span class="status-pill finished"><span class="status-dot"></span><span>Final Results</span></span>
-          <h2 class="card-title" style="margin-top:10px;font-size:1.5rem;">Quiz Complete — Winner Podium</h2>
+          <h2 class="card-title" style="margin-top:10px;font-size:1.6rem;">🏆 Top 3 Winners</h2>
         </div>
         <div class="control-actions">
           <button type="button" class="btn btn-sm" id="exportCsvBtn">Export CSV</button>

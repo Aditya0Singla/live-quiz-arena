@@ -1,6 +1,7 @@
 (() => {
   const SHAPES = ['▲', '◆', '●', '■', '★', '⬢'];
   const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const DIST_COLORS = ['#3f67ff', '#10b28e', '#e09114', '#e14270', '#8252ea', '#0b9bc0'];
 
   let playerId = sessionStorage.getItem('quizPlayerId') || '';
   let state = null;
@@ -20,6 +21,7 @@
     viewJoin: document.getElementById('viewJoin'),
     viewLobby: document.getElementById('viewLobby'),
     viewQuestion: document.getElementById('viewQuestion'),
+    viewAnswerReveal: document.getElementById('viewAnswerReveal'),
     viewLeaderboard: document.getElementById('viewLeaderboard'),
     viewFinished: document.getElementById('viewFinished'),
 
@@ -50,13 +52,22 @@
     lockedMeta: document.getElementById('lockedMeta'),
     answeredProgressChip: document.getElementById('answeredProgressChip'),
 
-    roundResultBanner: document.getElementById('roundResultBanner'),
-    roundResultTitle: document.getElementById('roundResultTitle'),
+    revQNum: document.getElementById('revQNum'),
+    revCountdownLabel: document.getElementById('revCountdownLabel'),
+    revCountdownFill: document.getElementById('revCountdownFill'),
+    revResultBanner: document.getElementById('revResultBanner'),
+    revResultTitle: document.getElementById('revResultTitle'),
+    revTimeText: document.getElementById('revTimeText'),
+    revPointsText: document.getElementById('revPointsText'),
+    revQuestionText: document.getElementById('revQuestionText'),
+    revCorrectHero: document.getElementById('revCorrectHero'),
+    revDistList: document.getElementById('revDistList'),
+
     roundCorrectAnswerText: document.getElementById('roundCorrectAnswerText'),
-    roundPointsText: document.getElementById('roundPointsText'),
-    roundTimeText: document.getElementById('roundTimeText'),
     lbQuestionNum: document.getElementById('lbQuestionNum'),
-    lbReasonText: document.getElementById('lbReasonText'),
+    lbNextLabel: document.getElementById('lbNextLabel'),
+    lbCountdownLabel: document.getElementById('lbCountdownLabel'),
+    lbCountdownFill: document.getElementById('lbCountdownFill'),
     playerLbBody: document.getElementById('playerLbBody'),
 
     finalPersonalSummary: document.getElementById('finalPersonalSummary'),
@@ -74,15 +85,25 @@
   }
 
   function showOnly(targetEl) {
-    [els.viewJoin, els.viewLobby, els.viewQuestion, els.viewLeaderboard, els.viewFinished].forEach(
-      (el) => el.classList.toggle('hidden', el !== targetEl)
-    );
+    [
+      els.viewJoin,
+      els.viewLobby,
+      els.viewQuestion,
+      els.viewAnswerReveal,
+      els.viewLeaderboard,
+      els.viewFinished,
+    ].forEach((el) => el.classList.toggle('hidden', el !== targetEl));
   }
 
-  function formatReason(reason) {
-    if (reason === 'all_answered') return 'All players answered';
-    if (reason === 'admin') return 'Round closed by Admin';
-    return "Time's up (45s)";
+  function formatCorrectAnswerText(q) {
+    if (!q) return '';
+    if (q.type === 'multi' && Array.isArray(q.answer)) {
+      return q.answer.map((i) => `${LETTERS[i]}: ${q.options[i]}`).join('  &  ');
+    }
+    if (q.type === 'mcq') {
+      return `${LETTERS[q.answer]}: ${q.options[q.answer]}`;
+    }
+    return String(q.answer);
   }
 
   function connectStream() {
@@ -104,27 +125,70 @@
 
   function updateTimerLoop() {
     if (timerRaf) cancelAnimationFrame(timerRaf);
-    if (!state || state.phase !== 'question' || !state.questionEndMs) return;
+    if (!state) return;
 
-    const tick = () => {
-      if (!state || state.phase !== 'question') return;
-      const nowServer = Date.now() + clockOffsetMs;
-      const remainingMs = Math.max(0, state.questionEndMs - nowServer);
-      const sec = Math.ceil(remainingMs / 1000);
-      const pct = Math.max(0, Math.min(100, (remainingMs / state.durationMs) * 100));
+    if (state.phase === 'question' && state.questionEndMs) {
+      const tick = () => {
+        if (!state || state.phase !== 'question') return;
+        const nowServer = Date.now() + clockOffsetMs;
+        const remainingMs = Math.max(0, state.questionEndMs - nowServer);
+        const sec = Math.ceil(remainingMs / 1000);
+        const pct = Math.max(0, Math.min(100, (remainingMs / state.durationMs) * 100));
 
-      els.timerDisplay.textContent = `${sec}s`;
-      els.timerFill.style.width = `${pct}%`;
-      els.timerDisplay.classList.toggle('warn', sec <= 15 && sec > 7);
-      els.timerDisplay.classList.toggle('danger', sec <= 7);
-      els.timerFill.classList.toggle('warn', sec <= 15 && sec > 7);
-      els.timerFill.classList.toggle('danger', sec <= 7);
+        els.timerDisplay.textContent = `${sec}s`;
+        els.timerFill.style.width = `${pct}%`;
+        els.timerDisplay.classList.toggle('warn', sec <= 15 && sec > 7);
+        els.timerDisplay.classList.toggle('danger', sec <= 7);
+        els.timerFill.classList.toggle('warn', sec <= 15 && sec > 7);
+        els.timerFill.classList.toggle('danger', sec <= 7);
 
-      if (remainingMs > 0) {
-        timerRaf = requestAnimationFrame(tick);
+        if (remainingMs > 0) timerRaf = requestAnimationFrame(tick);
+      };
+      tick();
+      return;
+    }
+
+    if (state.phase === 'answer_reveal') {
+      if (state.autoAdvancePaused || !state.phaseEndMs) {
+        els.revCountdownLabel.textContent = 'Paused by Admin';
+        els.revCountdownFill.style.width = '100%';
+        return;
       }
-    };
-    tick();
+      const totalMs = state.answerRevealDurationMs || 5000;
+      const tick = () => {
+        if (!state || state.phase !== 'answer_reveal') return;
+        const remainingMs = Math.max(0, state.phaseEndMs - (Date.now() + clockOffsetMs));
+        const sec = Math.ceil(remainingMs / 1000);
+        const pct = Math.max(0, Math.min(100, (remainingMs / totalMs) * 100));
+        els.revCountdownLabel.textContent = `Leaderboard in ${sec}s`;
+        els.revCountdownFill.style.width = `${pct}%`;
+        if (remainingMs > 0) timerRaf = requestAnimationFrame(tick);
+      };
+      tick();
+      return;
+    }
+
+    if (state.phase === 'leaderboard') {
+      if (state.autoAdvancePaused || !state.phaseEndMs) {
+        els.lbCountdownLabel.textContent = 'Paused';
+        els.lbNextLabel.textContent = 'Paused by Admin — waiting...';
+        els.lbCountdownFill.style.width = '100%';
+        return;
+      }
+      const totalMs = state.leaderboardDurationMs || 10000;
+      const nextText = state.hasNextQuestion ? 'Next question' : 'Top 3 Winners';
+      const tick = () => {
+        if (!state || state.phase !== 'leaderboard') return;
+        const remainingMs = Math.max(0, state.phaseEndMs - (Date.now() + clockOffsetMs));
+        const sec = Math.ceil(remainingMs / 1000);
+        const pct = Math.max(0, Math.min(100, (remainingMs / totalMs) * 100));
+        els.lbCountdownLabel.textContent = `${sec}s`;
+        els.lbNextLabel.textContent = `${nextText} in ${sec}s...`;
+        els.lbCountdownFill.style.width = `${pct}%`;
+        if (remainingMs > 0) timerRaf = requestAnimationFrame(tick);
+      };
+      tick();
+    }
   }
 
   async function submitAnswer(value, selectedBtn = null) {
@@ -170,14 +234,16 @@
       return;
     }
     const medals = ['🥇', '🥈', '🥉'];
+    const labels = ['1st Place', '2nd Place', '3rd Place'];
     container.innerHTML = top3
       .map(
         (p, i) => `
       <div class="podium-slot place-${i + 1}">
         <div class="podium-medal">${medals[i]}</div>
+        <div class="podium-rank-label">${labels[i]}</div>
         <div class="podium-name">${escapeHtml(p.name)}</div>
         <div class="podium-score tabular">${p.score.toLocaleString()} pts</div>
-        <div class="card-subtitle tabular">${p.correctCount} correct</div>
+        <div class="card-subtitle tabular">${p.correctCount} / ${state.totalQuestions} correct</div>
       </div>`
       )
       .join('');
@@ -301,40 +367,69 @@
       return;
     }
 
+    if (next.phase === 'answer_reveal' && next.currentQuestion) {
+      showOnly(els.viewAnswerReveal);
+      const q = next.currentQuestion;
+      const myAns = next.me.lastAnswer;
+      els.revQNum.textContent = String(next.questionNumber);
+      els.revQuestionText.textContent = q.question;
+      els.revCorrectHero.textContent = `✓ Correct Answer: ${formatCorrectAnswerText(q)}`;
+
+      els.revResultBanner.classList.remove('correct', 'wrong', 'timeout');
+      if (!myAns) {
+        els.revResultBanner.classList.add('timeout');
+        els.revResultTitle.textContent = "Time's up — No answer";
+        els.revPointsText.textContent = '+0 pts';
+        els.revTimeText.textContent = '';
+      } else if (myAns.isCorrect) {
+        els.revResultBanner.classList.add('correct');
+        els.revResultTitle.textContent = 'Correct!';
+        els.revPointsText.textContent = `+${myAns.points} pts`;
+        els.revTimeText.textContent = `Answered in ${(myAns.elapsedMs / 1000).toFixed(1)}s`;
+      } else {
+        els.revResultBanner.classList.add('wrong');
+        els.revResultTitle.textContent = 'Incorrect';
+        els.revPointsText.textContent = '+0 pts';
+        els.revTimeText.textContent = `Answered in ${(myAns.elapsedMs / 1000).toFixed(1)}s`;
+      }
+
+      if (q.type === 'mcq' || q.type === 'multi') {
+        const counts = Array.isArray(next.optionCounts) ? next.optionCounts : [];
+        const totalVotes = counts.reduce((a, b) => a + b, 0);
+        const correctSet = new Set(Array.isArray(q.answer) ? q.answer : [q.answer]);
+        els.revDistList.classList.remove('hidden');
+        els.revDistList.innerHTML = q.options
+          .map((opt, idx) => {
+            const count = counts[idx] || 0;
+            const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+            const isCorrect = correctSet.has(idx);
+            return `
+            <div class="dist-item ${isCorrect ? 'is-correct' : ''}">
+              <div class="dist-bar" style="width:${pct}%;background:${DIST_COLORS[idx % DIST_COLORS.length]};"></div>
+              <div class="dist-content">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                  <span class="chip wait" style="background:rgba(0,0,0,0.3);color:#fff;">${LETTERS[idx]}</span>
+                  <span>${escapeHtml(opt)}</span>
+                  ${isCorrect ? '<span class="correct-badge">Correct</span>' : ''}
+                </div>
+                <span class="tabular" style="white-space:nowrap;">${count} (${pct}%)</span>
+              </div>
+            </div>`;
+          })
+          .join('');
+      } else {
+        els.revDistList.classList.add('hidden');
+      }
+
+      updateTimerLoop();
+      return;
+    }
+
     if (next.phase === 'leaderboard') {
       showOnly(els.viewLeaderboard);
       const q = next.currentQuestion;
-      const myAns = next.me.lastAnswer;
       els.lbQuestionNum.textContent = String(next.questionNumber);
-      els.lbReasonText.textContent = formatReason(next.roundEndedReason);
-
-      const correctDisplay =
-        q && q.type === 'multi' && Array.isArray(q.answer)
-          ? q.answer.map((i) => `${LETTERS[i]}: ${q.options[i]}`).join('  &  ')
-          : q && q.type === 'mcq'
-          ? `${LETTERS[q.answer]}: ${q.options[q.answer]}`
-          : q
-          ? String(q.answer)
-          : '';
-      els.roundCorrectAnswerText.textContent = `Correct Answer: ${correctDisplay}`;
-
-      els.roundResultBanner.classList.remove('correct', 'wrong', 'timeout');
-      if (!myAns) {
-        els.roundResultBanner.classList.add('timeout');
-        els.roundResultTitle.textContent = "Time's up — No answer";
-        els.roundPointsText.textContent = '+0 pts';
-        els.roundTimeText.textContent = '';
-      } else if (myAns.isCorrect) {
-        els.roundResultBanner.classList.add('correct');
-        els.roundResultTitle.textContent = 'Correct!';
-        els.roundPointsText.textContent = `+${myAns.points} pts`;
-        els.roundTimeText.textContent = `Answered in ${(myAns.elapsedMs / 1000).toFixed(1)}s`;
-      } else {
-        els.roundResultBanner.classList.add('wrong');
-        els.roundResultTitle.textContent = 'Incorrect';
-        els.roundPointsText.textContent = '+0 pts';
-        els.roundTimeText.textContent = `Answered in ${(myAns.elapsedMs / 1000).toFixed(1)}s`;
-      }
+      els.roundCorrectAnswerText.innerHTML = `Correct Answer: <strong>${escapeHtml(formatCorrectAnswerText(q))}</strong>`;
 
       els.playerLbBody.innerHTML = next.leaderboard
         .map((p) => {
@@ -359,6 +454,7 @@
           </tr>`;
         })
         .join('');
+      updateTimerLoop();
       return;
     }
 
