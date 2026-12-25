@@ -1,0 +1,167 @@
+[
+  {
+    "type": "mcq",
+    "question": "In which get-together was Parveen ji very late?",
+    "options": [
+      "Panipat",
+      "Delhi",
+      "Karnal",
+      "None of the above"
+    ],
+    "answer": 2
+  },
+  {
+    "type": "mcq",
+    "question": "When was our first get-together?",
+    "options": [
+      "2021-2022",
+      "2022-2023",
+      "2023-2024",
+      "None of the above"
+    ],
+    "answer": 1
+  },
+  {
+    "type": "mcq",
+    "question": "Where was our first outing, and what was the dress code?",
+    "options": [
+      "Akshardham – All Black",
+      "Morni hills – Black and Blue",
+      "Morni hills – All Black",
+      "Akshardham – Black and Blue"
+    ],
+    "answer": 3
+  },
+  {
+    "type": "multi",
+    "question": "Which dish did everyone bring on our first outing?",
+    "options": [
+      "Poonam Ji – Sandwich",
+      "Goldy Ji – Poha",
+      "Nidhi Ji – Idli",
+      "Jyoti Ji – Samosa"
+    ],
+    "answer": [0, 3]
+  },
+  {
+    "type": "mcq",
+    "question": "On the way back from Morni Hills to Panipat, which dhaba did we stop at last?",
+    "options": [
+      "Shiva Dhaba",
+      "Neelkanth Dhaba",
+      "70 Milestone Dhaba",
+      "Jhilmil Dhaba"
+    ],
+    "answer": 1
+  },
+  {
+    "type": "mcq",
+    "question": "Which get-together did Neeraj Ji's family miss?",
+    "options": [
+      "Ahuja Sweets",
+      "Shiva",
+      "AGA",
+      "Spicebloom"
+    ],
+    "answer": 2
+  },
+  {
+    "type": "mcq",
+    "question": "What are the names of Isha and Aditya's cousins?",
+    "options": [
+      "Nidhi and Paras",
+      "Siddhi and Aditya",
+      "Vidhi and Aditya",
+      "Vidhi and Paras"
+    ],
+    "answer": 3
+  },
+  {
+    "type": "mcq",
+    "question": "Total number of Adityas in our group?",
+    "options": [
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    "answer": 1
+  },
+  {
+    "type": "mcq",
+    "question": "What did Bijender ji order that arrived last?",
+    "options": [
+      "Onion Parantha",
+      "Aloo Parantha",
+      "Mix Veg Parantha",
+      "Sandwich"
+    ],
+    "answer": 0
+  },
+  {
+    "type": "mcq",
+    "question": "In which party did everyone receive a trophy?",
+    "options": [
+      "AGA",
+      "Ahuja Sweets",
+      "Spicebloom",
+      "Father's Day"
+    ],
+    "answer": 0
+  },
+  {
+    "type": "mcq",
+    "question": "When did the kids have their first night stay?",
+    "options": [
+      "2023-2024",
+      "2024-2025",
+      "2025-2026",
+      "None"
+    ],
+    "answer": 2
+  },
+  {
+    "type": "mcq",
+    "question": "Who is famously known as 'Red Jacket' in our group?",
+    "options": [
+      "Aditya Mittal",
+      "Aditya Rana",
+      "Aditya Singla",
+      "Ansh Jain"
+    ],
+    "answer": 1
+  },
+  {
+    "type": "mcq",
+    "question": "Which New Year party is this for our group?",
+    "options": [
+      "5",
+      "4",
+      "3",
+      "2"
+    ],
+    "answer": 0
+  },
+  {
+    "type": "mcq",
+    "question": "What is Goldy Ji's real name?",
+    "options": [
+      "Kavita",
+      "Babita",
+      "Goldy",
+      "None"
+    ],
+    "answer": 1
+  },
+  {
+    "type": "mcq",
+    "question": "Which party had the most members?",
+    "options": [
+      "New Year Party – AGA",
+      "Father's Day",
+      "New Year Party – Spicebloom",
+      "New Year Party – Ahuja sweets"
+    ],
+    "answer": 1
+  }
+]

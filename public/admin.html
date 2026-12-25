@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Live Quiz — Admin Portal</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">Q</div>
+        <span>Live Quiz Arena</span>
+        <span class="badge-role">Admin Host</span>
+      </div>
+
+      <div class="hud-group">
+        <span class="status-pill lobby" id="statusPill">
+          <span class="status-dot"></span>
+          <span id="statusText">Lobby</span>
+        </span>
+        <div class="hud-pill">
+          <span class="label">Question</span>
+          <strong class="tabular" id="adminHudQ">0 / 0</strong>
+        </div>
+        <button type="button" class="btn btn-sm" id="openQuestionsBtn">Manage Questions</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="control-strip">
+      <div class="control-actions">
+        <button type="button" class="btn btn-success" id="btnStart">Start Quiz</button>
+        <button type="button" class="btn btn-warning hidden" id="btnEndQuestion">End Question &amp; Show Leaderboard</button>
+        <button type="button" class="btn btn-primary hidden" id="btnNext">Next Question</button>
+        <button type="button" class="btn btn-primary hidden" id="btnFinish">Show Final Podium</button>
+        <button type="button" class="btn hidden" id="btnPlayAgain">Restart (Keep Players)</button>
+        <button type="button" class="btn btn-danger" id="btnReset">↺ Restart from Scratch</button>
+      </div>
+
+      <div class="qr-join-card">
+        <div class="qr-box hidden" id="qrBox">
+          <img id="qrImg" alt="Scan to join on mobile" />
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <span class="stat-label">Mobile &amp; Player Join Link</span>
+          <div class="join-link-box">
+            <span id="playerJoinUrl">Loading URL...</span>
+            <button type="button" class="btn btn-sm" id="copyUrlBtn">Copy Link</button>
+          </div>
+          <span style="font-size:0.78rem;color:var(--muted);">Phones on the same Wi-Fi (or your public link) can scan or open this URL.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Joined Players</div>
+        <div class="stat-val tabular" id="statPlayers">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Answered Current</div>
+        <div class="stat-val tabular" id="statAnswered">0 / 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Question Progress</div>
+        <div class="stat-val tabular" id="statProgress">0 / 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Time Left</div>
+        <div class="stat-val tabular" id="statTimer">45s</div>
+      </div>
+    </section>
+
+    <section id="leaderboardSpotlight" class="card leaderboard-spotlight hidden">
+      <div class="card-header">
+        <div>
+          <span class="q-meta">Leaderboard after Question <span class="tabular" id="spotQNum">1</span></span>
+          <h2 class="card-title" style="margin-top:10px;font-size:1.4rem;">Round Standings</h2>
+          <p class="card-subtitle" id="spotMeta"></p>
+        </div>
+        <div class="control-actions">
+          <button type="button" class="btn btn-primary btn-lg" id="spotNextBtn">Next Question →</button>
+        </div>
+      </div>
+
+      <div class="info-banner" style="margin-bottom:16px;" id="spotCorrectBanner"></div>
+
+      <div class="table-wrap">
+        <table class="board-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Player</th>
+              <th>Round Result</th>
+              <th>Response Time</th>
+              <th style="text-align:right;">Round Pts</th>
+              <th style="text-align:right;">Total Score</th>
+            </tr>
+          </thead>
+          <tbody id="spotTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="finishedPanel" class="card hidden" style="margin-bottom:20px;">
+      <div class="card-header">
+        <div>
+          <span class="status-pill finished"><span class="status-dot"></span><span>Final Results</span></span>
+          <h2 class="card-title" style="margin-top:10px;font-size:1.5rem;">Quiz Complete — Winner Podium</h2>
+        </div>
+        <div class="control-actions">
+          <button type="button" class="btn btn-sm" id="exportCsvBtn">Export CSV</button>
+          <button type="button" class="btn btn-success" id="finishPlayAgainBtn">Play Again</button>
+        </div>
+      </div>
+      <div class="podium-grid" id="adminPodium"></div>
+    </section>
+
+    <div class="admin-grid">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="qPanelTitle">Current Question</h2>
+            <p class="card-subtitle" id="qPanelSub">Questions run strictly in authored order (no shuffle).</p>
+          </div>
+          <button type="button" class="btn btn-sm" id="toggleAnswerBtn">Show Answer</button>
+        </div>
+
+        <div id="qEmptyState" class="empty-state">
+          <h3 style="margin:0 0 6px;color:var(--text);">Ready to begin</h3>
+          <p style="margin:0 0 18px;">
+            Share the Player Link above so players can join.<br />
+            Then click <strong>Start Quiz</strong> to show Question 1 (45 seconds each).
+          </p>
+          <div class="rule-chips" style="margin-top:12px;">
+            <span class="rule-chip tabular" id="lobbyQTotalChip">0 questions loaded</span>
+            <span class="rule-chip">500 base + up to 500 speed bonus</span>
+          </div>
+        </div>
+
+        <div id="qActiveContent" class="hidden">
+          <div class="timer-wrap">
+            <div class="timer-row">
+              <span class="q-meta" id="adminQBadge">Question 1 of 1</span>
+              <span class="timer-value tabular" id="adminTimerDisplay">45s</span>
+            </div>
+            <div class="timer-track">
+              <div class="timer-fill" id="adminTimerFill"></div>
+            </div>
+          </div>
+
+          <h3 class="q-text" id="adminQText" style="margin-top:10px;margin-bottom:16px;"></h3>
+          <div id="adminDistList" class="dist-list"></div>
+          <div id="adminTextAnswerBox" class="info-banner hidden" style="margin-top:14px;">
+            Accepted answer: <strong id="adminTextAnswerVal"></strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">All Players &amp; Scores</h2>
+            <p class="card-subtitle">Updates in real time as players join and answer.</p>
+          </div>
+          <span class="chip wait tabular" id="rosterCountChip">0 players</span>
+        </div>
+
+        <div id="playersEmpty" class="empty-state" style="padding:28px 16px;">
+          No players have joined yet.<br />
+          Open <strong id="playersEmptyUrl">the Player Link</strong> on player devices or another tab.
+        </div>
+
+        <div class="table-wrap" id="playersTableWrap">
+          <table class="board-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Player</th>
+                <th>Status</th>
+                <th style="text-align:right;">Score</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="adminPlayersBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Restart from Scratch Modal (mobile-safe replacement for browser confirm()) -->
+  <div id="restartModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:480px;">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Restart Quiz</h2>
+          <p class="card-subtitle">Choose how you want to restart the game.</p>
+        </div>
+        <button type="button" class="btn btn-sm" id="closeRestartBtn">Cancel</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <button type="button" class="btn btn-danger btn-lg" id="confirmFullRestartBtn" style="width:100%;">
+          ↺ Restart from Scratch (Clear All Players &amp; Scores)
+        </button>
+        <button type="button" class="btn btn-warning btn-lg" id="confirmKeepPlayersRestartBtn" style="width:100%;">
+          Reset Scores &amp; Keep Joined Players
+        </button>
+        <p class="card-subtitle" style="margin:2px 0 0;font-size:0.82rem;">
+          <strong>Restart from Scratch</strong> wipes every player, score, and timer and sends all phones back to the Join screen for a brand-new game from Question 1.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional Admin PIN Gate (only appears if ADMIN_PIN env var is set on the server) -->
+  <div id="pinModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:420px;text-align:center;">
+      <span class="q-meta">Admin Protection</span>
+      <h2 style="margin:12px 0 8px;">Enter Admin PIN</h2>
+      <p class="card-subtitle" style="margin-bottom:18px;">This server is protected by an <code>ADMIN_PIN</code> environment variable.</p>
+      <form id="pinForm" style="display:flex;flex-direction:column;gap:12px;">
+        <input id="pinInput" class="input" type="password" placeholder="Admin PIN" autocomplete="off" required />
+        <button type="submit" class="btn btn-primary btn-lg">Unlock Admin Portal</button>
+      </form>
+      <div id="pinError" class="error-banner hidden"></div>
+    </div>
+  </div>
+
+  <!-- Manage Questions Modal -->
+  <div id="questionsModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Manage Quiz Questions (Strict Order)</h2>
+          <p class="card-subtitle">Questions are never shuffled. Save updates directly to <code>questions.json</code>.</p>
+        </div>
+        <div class="control-actions">
+          <label class="btn btn-sm" style="cursor:pointer;">
+            Import .json
+            <input id="importJsonFile" type="file" accept=".json,application/json" style="display:none;" />
+          </label>
+          <button type="button" class="btn btn-sm" id="closeQuestionsBtn">Close</button>
+        </div>
+      </div>
+
+      <div class="info-banner" style="margin-bottom:14px;font-size:0.84rem;">
+        Format: JSON array. For MCQ, use <code>"options": ["A", "B", "C", "D"]</code> and <code>"answer": 0</code> (0-based index, letter <code>"A"</code>, or exact option text). For short text answer, set <code>"type": "text"</code> and <code>"answer": "Paris"</code> (optional <code>"acceptedAnswers": [...]</code>). Saving resets the current game scores while keeping joined players.
+      </div>
+
+      <textarea id="questionsJsonInput" class="textarea" rows="16" spellcheck="false"></textarea>
+      <div id="questionsError" class="error-banner hidden"></div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+        <button type="button" class="btn" id="cancelQuestionsBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="saveQuestionsBtn">Save Questions</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/admin.js"></script>
+</body>
+</html>

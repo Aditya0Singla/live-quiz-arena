@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Live Quiz — Player Portal</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner container-narrow-bar">
+      <div class="brand">
+        <div class="brand-mark">Q</div>
+        <span>Live Quiz Arena</span>
+        <span class="badge-role">Player</span>
+      </div>
+
+      <div class="hud-group" id="playerHud">
+        <div class="hud-pill hidden" id="hudNamePill">
+          <span class="label">Player</span>
+          <strong id="hudName">—</strong>
+        </div>
+        <div class="hud-pill">
+          <span class="label">Question</span>
+          <strong class="tabular" id="hudQuestion">0 / 0</strong>
+        </div>
+        <div class="hud-pill score-pill hidden" id="hudScorePill">
+          <span class="label">Score</span>
+          <strong class="tabular" id="hudScore">0 pts</strong>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container container-narrow">
+    <section id="viewJoin" class="card join-shell">
+      <span class="q-meta">Player Portal</span>
+      <h1>Join the Quiz</h1>
+      <p class="lead">Enter your name to join the live game. Answer accurately and quickly to climb the leaderboard.</p>
+      <form id="joinForm" class="join-form">
+        <label for="playerNameInput" style="font-weight:600;font-size:0.9rem;">Your Name</label>
+        <input
+          id="playerNameInput"
+          class="input"
+          type="text"
+          maxlength="28"
+          placeholder="e.g. Aarav, Priya, Alex..."
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="btn btn-primary btn-lg" id="joinBtn">Join Quiz</button>
+      </form>
+      <div id="joinError" class="error-banner hidden"></div>
+      <div class="rule-chips">
+        <span class="rule-chip tabular" id="joinQCount">Loading questions...</span>
+        <span class="rule-chip">45s per question</span>
+        <span class="rule-chip">Speed + accuracy scoring</span>
+        <span class="rule-chip">Strict order (no shuffle)</span>
+      </div>
+    </section>
+
+    <section id="viewLobby" class="card hidden" style="text-align:center;margin-top:32px;padding:42px 24px;">
+      <div class="status-pill lobby" style="margin-bottom:16px;">
+        <span class="status-dot"></span>
+        <span>Waiting for Admin to Start</span>
+      </div>
+      <h1 style="margin:8px 0 8px;font-size:1.85rem;">You're in, <span id="lobbyPlayerName"></span>!</h1>
+      <p class="card-subtitle" style="font-size:1rem;margin-bottom:24px;">
+        Total questions: <strong class="tabular" id="lobbyTotalQ">0</strong> &middot;
+        Time per question: <strong>45 seconds</strong>
+      </p>
+      <div class="info-banner" style="max-width:460px;margin:0 auto 24px;">
+        Scoring: Wrong or no answer = <strong>0 pts</strong>. Correct answer = <strong>500 base + up to 500 speed bonus</strong> based on how fast you answer within 45 seconds.
+      </div>
+      <div class="card-subtitle">
+        Players joined: <strong class="tabular" id="lobbyPlayerCount">0</strong>
+      </div>
+    </section>
+
+    <section id="viewQuestion" class="card hidden" style="margin-top:24px;">
+      <div class="timer-wrap">
+        <div class="timer-row">
+          <span class="q-meta" id="qProgressBadge">Question 1 of 1</span>
+          <span class="timer-value tabular" id="timerDisplay">45s</span>
+        </div>
+        <div class="timer-track">
+          <div class="timer-fill" id="timerFill"></div>
+        </div>
+      </div>
+
+      <h2 class="q-text" id="questionText"></h2>
+      <div id="multiHint" class="multi-hint hidden">Select all correct answers, then click Submit Answer</div>
+      <div id="mcqContainer" class="options-grid"></div>
+      <div id="multiSubmitBar" class="multi-submit-bar hidden">
+        <span class="card-subtitle tabular" id="multiSelectedCount">0 selected</span>
+        <button type="button" class="btn btn-primary btn-lg" id="multiSubmitBtn">Submit Answer</button>
+      </div>
+
+      <form id="textAnswerForm" class="text-answer-form hidden">
+        <input id="textAnswerInput" class="input" type="text" placeholder="Type your answer..." autocomplete="off" />
+        <button type="submit" class="btn btn-primary btn-lg" id="textSubmitBtn">Submit Answer</button>
+      </form>
+
+      <div id="answerError" class="error-banner hidden"></div>
+
+      <div id="lockedBanner" class="locked-banner hidden">
+        <div>
+          <strong style="font-size:1.02rem;">Answer locked in!</strong>
+          <div class="card-subtitle" style="margin-top:2px;" id="lockedMeta">Waiting for the round to finish...</div>
+        </div>
+        <span class="chip wait tabular" id="answeredProgressChip">0 / 0 answered</span>
+      </div>
+    </section>
+
+    <section id="viewLeaderboard" class="card leaderboard-spotlight hidden" style="margin-top:24px;">
+      <div class="result-banner" id="roundResultBanner">
+        <div>
+          <p class="result-title" id="roundResultTitle">Round Complete</p>
+          <p class="card-subtitle" style="color:inherit;opacity:0.88;margin-top:4px;" id="roundCorrectAnswerText"></p>
+        </div>
+        <div style="text-align:right;">
+          <div class="result-pts tabular" id="roundPointsText">+0 pts</div>
+          <div style="font-size:0.82rem;opacity:0.85;" class="tabular" id="roundTimeText"></div>
+        </div>
+      </div>
+
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Leaderboard after Question <span class="tabular" id="lbQuestionNum">1</span></h2>
+          <p class="card-subtitle">Waiting for Admin to start the next question...</p>
+        </div>
+        <span class="status-pill leaderboard">
+          <span class="status-dot"></span>
+          <span id="lbReasonText">Round Over</span>
+        </span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="board-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Player</th>
+              <th>Round</th>
+              <th style="text-align:right;">Total Score</th>
+            </tr>
+          </thead>
+          <tbody id="playerLbBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="viewFinished" class="card hidden" style="margin-top:24px;">
+      <div style="text-align:center;">
+        <span class="status-pill finished"><span class="status-dot"></span><span>Quiz Finished</span></span>
+        <h1 style="margin:12px 0 6px;font-size:2rem;">Final Results</h1>
+        <p class="card-subtitle" id="finalPersonalSummary">Great game!</p>
+      </div>
+
+      <div class="podium-grid" id="playerPodium"></div>
+
+      <div class="table-wrap">
+        <table class="board-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Player</th>
+              <th>Correct</th>
+              <th style="text-align:right;">Final Score</th>
+            </tr>
+          </thead>
+          <tbody id="finalLbBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/player.js"></script>
+</body>
+</html>

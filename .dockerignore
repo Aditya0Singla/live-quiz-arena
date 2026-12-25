@@ -1,0 +1,6 @@
+.git
+.gitignore
+node_modules
+questions-source
+README.md
+*.log
