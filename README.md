@@ -4,15 +4,15 @@ Two-portal real-time live quiz game (zero external npm dependencies) designed to
 
 ## Portals
 
-- **Player Portal:** `/` (or `/player`) — player name, question count (`X / N`), live 45s timer, answer input, live score, and post-question leaderboard.
+- **Player Portal:** `/` (or `/player`) — player name, question count (`X / N`), live 30s timer, answer input, live score, and post-question leaderboard.
 - **Admin Portal:** `/admin` — current question, live answer distribution, all players' live scores, automatic leaderboard after every question, **Show/Hide Answer** toggle, CSV export, and **Manage Questions** editor (strict sequential order — never shuffled).
 - **Health Check:** `/health`
 
 ## Scoring Rules
 
-- **Time limit:** 45 seconds per question (server-authoritative).
+- **Time limit:** 30 seconds per question (server-authoritative).
 - **Wrong / unanswered:** `0 pts`
-- **Correct:** `500 + round(500 × remainingTime / 45)` (`500` to `1,000 pts`; faster answers score higher).
+- **Correct:** `500 + round(500 × remainingTime / 30)` (`500` to `1,000 pts`; faster answers score higher).
 
 ## Run Locally
 

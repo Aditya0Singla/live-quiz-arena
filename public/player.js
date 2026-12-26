@@ -137,10 +137,10 @@
 
         els.timerDisplay.textContent = `${sec}s`;
         els.timerFill.style.width = `${pct}%`;
-        els.timerDisplay.classList.toggle('warn', sec <= 15 && sec > 7);
-        els.timerDisplay.classList.toggle('danger', sec <= 7);
-        els.timerFill.classList.toggle('warn', sec <= 15 && sec > 7);
-        els.timerFill.classList.toggle('danger', sec <= 7);
+        els.timerDisplay.classList.toggle('warn', sec <= 10 && sec > 5);
+        els.timerDisplay.classList.toggle('danger', sec <= 5);
+        els.timerFill.classList.toggle('warn', sec <= 10 && sec > 5);
+        els.timerFill.classList.toggle('danger', sec <= 5);
 
         if (remainingMs > 0) timerRaf = requestAnimationFrame(tick);
       };

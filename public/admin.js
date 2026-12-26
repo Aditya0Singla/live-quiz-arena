@@ -136,7 +136,7 @@
   function formatReason(reason) {
     if (reason === 'all_answered') return 'All players answered early';
     if (reason === 'admin') return 'Round ended by Admin';
-    return '45-second timer ended';
+    return '30-second timer ended';
   }
 
   // Always show public hosted domain when deployed; only substitute LAN IP when opened on localhost.
@@ -177,10 +177,10 @@
         els.statTimer.textContent = `${sec}s`;
         els.adminTimerDisplay.textContent = `${sec}s`;
         els.adminTimerFill.style.width = `${pct}%`;
-        els.adminTimerDisplay.classList.toggle('warn', sec <= 15 && sec > 7);
-        els.adminTimerDisplay.classList.toggle('danger', sec <= 7);
-        els.adminTimerFill.classList.toggle('warn', sec <= 15 && sec > 7);
-        els.adminTimerFill.classList.toggle('danger', sec <= 7);
+        els.adminTimerDisplay.classList.toggle('warn', sec <= 10 && sec > 5);
+        els.adminTimerDisplay.classList.toggle('danger', sec <= 5);
+        els.adminTimerFill.classList.toggle('warn', sec <= 10 && sec > 5);
+        els.adminTimerFill.classList.toggle('danger', sec <= 5);
 
         if (remainingMs > 0) timerRaf = requestAnimationFrame(tick);
       };
@@ -233,7 +233,7 @@
       return;
     }
 
-    els.statTimer.textContent = state.phase === 'lobby' ? '45s' : '0s';
+    els.statTimer.textContent = state.phase === 'lobby' ? '30s' : '0s';
     els.adminTimerDisplay.textContent = '0s';
     els.adminTimerFill.style.width = '0%';
     els.adminTimerDisplay.classList.remove('warn', 'danger');

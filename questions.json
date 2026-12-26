@@ -163,5 +163,137 @@
       "New Year Party – Ahuja sweets"
     ],
     "answer": 1
+  },
+  {
+    "type": "mcq",
+    "question": "Where was Valentine's Day party organised?",
+    "options": [
+      "Ahuja Sweets",
+      "Spicebloom",
+      "Hanu Sweets",
+      "Namaste 24"
+    ],
+    "answer": 3
+  },
+  {
+    "type": "mcq",
+    "question": "What is Goldy Ji's maternal home (mayka)?",
+    "options": [
+      "Rohtak",
+      "Shamli",
+      "Muzaffarnagar",
+      "Panipat"
+    ],
+    "answer": 2
+  },
+  {
+    "type": "mcq",
+    "question": "Which 2 people share same date of birth in our group?",
+    "options": [
+      "Aditya and Aditya",
+      "Rudrika and Manya",
+      "Rudrika and Tripti",
+      "Mahi and Tripti"
+    ],
+    "answer": 2
+  },
+  {
+    "type": "mcq",
+    "question": "What is Nidhi Ji's Maternal home (mayka)?",
+    "options": [
+      "Rohtak",
+      "Shamli",
+      "Muzaffarnagar",
+      "Panipat"
+    ],
+    "answer": 1
+  },
+  {
+    "type": "mcq",
+    "question": "When is Neeraj Ji and Poonam Ji's anniversary?",
+    "options": [
+      "3 February",
+      "10 February",
+      "14 December",
+      "15 May"
+    ],
+    "answer": 0
+  },
+  {
+    "type": "mcq",
+    "question": "What is Poonam Ji's maternal home (mayka)?",
+    "options": [
+      "Rohtak",
+      "Shamli",
+      "Muzaffarnagar",
+      "Panipat"
+    ],
+    "answer": 0
+  },
+  {
+    "type": "mcq",
+    "question": "Which 2 people have back to back birthday in our group?",
+    "options": [
+      "Rudrika and Tripti",
+      "Poonam Ji and Jyoti Ji",
+      "Parveen Ji and Vikas ji",
+      "Purvi and Kush"
+    ],
+    "answer": 3
+  },
+  {
+    "type": "mcq",
+    "question": "What is Jyoti Ji's maternal home (mayka)?",
+    "options": [
+      "Rohtak",
+      "Shamli",
+      "Muzaffarnagar",
+      "Panipat"
+    ],
+    "answer": 3
+  },
+  {
+    "type": "mcq",
+    "question": "On whose birthday did Singla family hold Sunderkand Path for?",
+    "options": [
+      "Mahi",
+      "Aditya",
+      "Vikas Ji",
+      "Goldy Ji"
+    ],
+    "answer": 1
+  },
+  {
+    "type": "mcq",
+    "question": "What is Parul Ji's maternal home?",
+    "options": [
+      "Rohtak",
+      "Shamli",
+      "Muzaffarnagar",
+      "Panipat"
+    ],
+    "answer": 3
+  },
+  {
+    "type": "mcq",
+    "question": "Whose Silver Jubilee is coming up first in our group?",
+    "options": [
+      "Vikas Ji and Goldy Ji",
+      "Bijender Ji and Nidhi Ji",
+      "Neeraj Ji and Poonam Ji",
+      "Manish Ji and Renu Ji"
+    ],
+    "answer": 3
+  },
+  {
+    "type": "mcq",
+    "question": "When is Kamal Ji and Parul Ji's anniversary?",
+    "options": [
+      "23 June",
+      "13 December",
+      "9 December",
+      "5 May"
+    ],
+    "answer": 1
   }
 ]
